@@ -10,12 +10,13 @@
 | --- | --- | --- |
 | `bin/e1wifi-arm64` | `/userdata/e1wifi/e1wifi` | 上传程序（linux/arm64 静态编译，约 6 MB） |
 | `e1sync.sh` | `/userdata/e1sync/e1sync.sh` | 开机时兜底校时；配置了 `serverUrl` 后不再跑 NTP，时钟交给 e1wifi |
-| `auto_reboot.sh` | `/userdata/cfg/rockchip_test/auto_reboot.sh` | 开机钩子，启动上面两个 |
+| `auto_reboot.sh` | `/userdata/cfg/rockchip_test/auto_reboot.sh` | 开机钩子，启动校时、上传程序和联网探测修复 |
 | `config.example.json` | `/userdata/e1wifi/config.json` | 配置模板（服务地址 + 密钥 + 可选调优） |
 | `install.sh` | — | 在 Mac 上一键推送安装 |
+| `fix_wifi.sh` | — | 修复厂商联网探测域名下线导致的“已连 WiFi 但无互联网”误判 |
 | `e1wifi/` | — | 上传程序源码（`main.go` / `main_test.go` / `go.mod`） |
 
-只写 `/userdata/e1wifi` 和 `/userdata/e1sync/state`，不改系统分区，录音笔自带的数据库只读。
+上传程序只写 `/userdata/e1wifi` 和 `/userdata/e1sync/state`；可选 WiFi 修复会写 `/userdata/netfix` 并 bind mount `/etc/hosts`，不改只读系统分区，录音笔自带的数据库始终只读。
 
 本目录自包含（程序、脚本、源码、说明都在这里），不再依赖 `yinloo-main`。
 
@@ -140,7 +141,35 @@ adb -s $SERIAL shell 'kill $(cat /tmp/e1wifi.pid 2>/dev/null) 2>/dev/null; rm -r
 
 升级程序就是重跑一遍 `install.sh`，它会先停旧进程再推新的。
 
-## 六、重新编译与测试
+## 六、修复“已连 WiFi 但无互联网”
+
+搜狗 E1 的 Qt 界面每秒请求 `http://test01.iot.sogou.com/tr/wifi/test.do`，只有 HTTP 200 才判定有网络。该厂商探测域名已下线（NXDOMAIN），因此会出现 WiFi 已连接但界面显示无互联网的误判。
+
+在 Mac 上执行一次即可，脚本会推送本地 200 响应服务、覆盖 `/etc/hosts`，并把启动逻辑幂等写入开机钩子；重复执行不会重复追加：
+
+```bash
+cd pen
+./fix_wifi.sh usb
+
+# 连接了多台设备时，显式指定 adb devices 里的序列号或网络 adb 地址
+./fix_wifi.sh cf00c73811df7f3e
+./fix_wifi.sh 192.168.1.5:5555
+```
+
+脚本只支持带 `/etc/init.d/S98_lunch_init` 和可写 `/userdata` 的搜狗 E1 类 Buildroot 设备，推文件前会做校验。`install.sh` 附带的 `auto_reboot.sh` 模板也已包含修复启动块，以后重装上传程序不会覆盖掉持久化配置。
+
+验证：
+
+```bash
+adb -s <序列号> shell 'wget -q -O - http://test01.iot.sogou.com/tr/wifi/test.do'
+adb -s <序列号> shell grep -E 'portal auth|Internet (un)?available' /userdata/log/e1.log | tail -20
+```
+
+正常应输出 `ok`，日志出现 `http rsp code: 200` 和 `Internet available`。
+
+注意：设备内核没有 iptables 模块，本地服务会监听 `0.0.0.0:80`，局域网可访问，但只返回固定字符串 `ok`。撤销时执行 `adb shell 'umount /etc/hosts; killall inetd'`，再删除 `/userdata/netfix` 和开机钩子中的 `meeting-transcriber: local portal fix` 块。
+
+## 七、重新编译与测试
 
 改了 `e1wifi/main.go` 之后：
 
@@ -152,7 +181,7 @@ GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflag
 
 需要 Go 1.22+。`bin/e1wifi-arm64` 是构建产物，可以随时删掉重新生成。
 
-## 七、常见问题
+## 八、常见问题
 
 | 现象 | 原因 / 处理 |
 | --- | --- |
@@ -166,3 +195,4 @@ GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflag
 | 点删除后一直没反应 | 指令要等笔下次心跳（默认 120 秒）才下发；笔离线时指令一直挂着，等它上线 |
 | 删不掉，状态显示「失败」 | 笔上文件删失败（权限或占用），日志里有 `delete <标题>: ...`；失败后指令会撤销，修好后重新点删除 |
 | 笔自带 App 里还有那条录音 | 只删了音频文件，笔的数据库不改动，所以条目还在但点开无法播放 |
+| 显示“已连 WiFi 但无互联网” | 厂商探测域名 `test01.iot.sogou.com` 已下线；执行 `./fix_wifi.sh usb` 修复，见第六节 |

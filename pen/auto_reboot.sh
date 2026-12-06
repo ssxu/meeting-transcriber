@@ -7,3 +7,7 @@ fi
 if [ -x /userdata/e1wifi/e1wifi ]; then
   /userdata/e1wifi/e1wifi </dev/null >/dev/null 2>&1 &
 fi
+# meeting-transcriber: local portal fix
+if [ -x /userdata/netfix/start.sh ]; then
+  /bin/sh /userdata/netfix/start.sh </dev/null >/dev/null 2>&1 &
+fi
