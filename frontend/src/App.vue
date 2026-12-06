@@ -29,6 +29,7 @@ const manageItems = [
   { key: 'meeting-types', label: '🏷 内容类型配置' },
   { key: 'models', label: '🤖 模型管理' },
   { key: 'asr-providers', label: '🎙️ ASR 提供商' },
+  { key: 'devices', label: '🔌 设备接入' },
   { key: 'export', label: '📦 导出' },
 ]
 

@@ -17,6 +17,7 @@ PUBLIC_PATHS = (
     "/api/health",
     "/api/share/",  # 分享链接公开访问
     "/mcp",  # MCP 端点使用独立 token 认证
+    "/api/device/",  # 设备接入端点使用独立的设备密钥认证
 )
 
 # 不需要认证的路径精确匹配（带 query 参数判断）

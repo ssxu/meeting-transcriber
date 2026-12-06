@@ -11,6 +11,7 @@ import ModelManager from '../views/ModelManager.vue'
 import AsrProviderManager from '../views/AsrProviderManager.vue'
 import ExportPage from '../views/ExportPage.vue'
 import TranscriptionQueue from '../views/TranscriptionQueue.vue'
+import DeviceManager from '../views/DeviceManager.vue'
 import Login from '../views/Login.vue'
 
 const routes = [
@@ -27,6 +28,7 @@ const routes = [
   { path: '/asr-providers', name: 'asr-providers', component: AsrProviderManager },
   { path: '/export', name: 'export', component: ExportPage },
   { path: '/transcription-queue', name: 'transcription-queue', component: TranscriptionQueue },
+  { path: '/devices', name: 'devices', component: DeviceManager },
 ]
 
 const router = createRouter({

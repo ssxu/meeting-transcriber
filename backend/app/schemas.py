@@ -552,3 +552,103 @@ class ChatResponse(BaseModel):
     """AI 对话响应。"""
     reply: str
     sources: list[ChatSource] = []
+
+
+# ===== 外部设备接入 =====
+class DeviceApiKeyCreate(BaseModel):
+    """创建设备密钥请求。"""
+    name: str
+    description: Optional[str] = None
+
+
+class DeviceApiKeyUpdate(BaseModel):
+    """更新设备密钥请求。"""
+    name: Optional[str] = None
+    description: Optional[str] = None
+    is_enabled: Optional[bool] = None
+
+
+class DeviceApiKeyOut(BaseModel):
+    """设备密钥响应（不含明文）。"""
+    id: int
+    name: str
+    description: Optional[str] = None
+    key_prefix: str
+    is_enabled: bool
+    last_used_at: Optional[datetime] = None
+    created_at: datetime
+    model_config = {"from_attributes": True}
+
+
+class DeviceApiKeyCreated(DeviceApiKeyOut):
+    """新建/重置密钥响应 - 明文仅此一次返回。"""
+    key: str
+
+
+class DeviceOut(BaseModel):
+    """设备状态响应。"""
+    id: int
+    sn: str
+    name: str = ""
+    battery: Optional[int] = None
+    charging: bool = False
+    free_bytes: Optional[int] = None
+    ssid: Optional[str] = None
+    bssid: Optional[str] = None
+    firmware: Optional[str] = None
+    client_version: Optional[str] = None
+    clock_status: Optional[str] = None
+    clock_skew_ms: Optional[int] = None
+    ip_address: Optional[str] = None
+    last_seen_at: Optional[datetime] = None
+    online: bool = False
+    model_config = {"from_attributes": True}
+
+
+class DeviceUpdate(BaseModel):
+    """更新设备请求。"""
+    name: Optional[str] = None
+
+
+class DeviceRecordingOut(BaseModel):
+    """设备录音状态响应。"""
+    client_key: str
+    filename: str
+    recording_id: int
+    title: str
+    # uploaded / transcribing / transcribed / summarizing / summarized / error
+    status: str
+    error_message: Optional[str] = None
+    duration: Optional[float] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+
+class DeviceFileOut(BaseModel):
+    """设备本地文件响应 - 文件本身的信息 + 在系统内的上传状态 + 删除指令状态。"""
+    client_key: str
+    filename: str
+    title: Optional[str] = None
+    type: Optional[str] = None
+    size: int = 0
+    duration_sec: Optional[float] = None
+    created: Optional[datetime] = None
+    # 文件是否仍在设备上
+    present: bool = True
+    # 设备自报是否已上传
+    device_uploaded: bool = False
+    # 系统内上传状态: none(未收到) / uploading(传输中) / completed(已完整上传)
+    upload_status: str = "none"
+    uploaded_bytes: int = 0
+    recording_id: Optional[int] = None
+    recording_title: Optional[str] = None
+    recording_status: Optional[str] = None
+    delete_requested_at: Optional[datetime] = None
+    deleted_at: Optional[datetime] = None
+    delete_error: Optional[str] = None
+    last_reported_at: Optional[datetime] = None
+
+
+class DeviceFileDeleteRequest(BaseModel):
+    """请求设备删除已上传完成的文件。"""
+    client_keys: list[str]

@@ -845,15 +845,15 @@ onBeforeUnmount(() => {
         <el-tag :type="tagOf(rec.status).type">{{ tagOf(rec.status).label }}</el-tag>
       </div>
       <div class="header-right">
-        <!-- 转录按钮（需求9 + 需求3：选择引擎）- 当录音未转录时显示 -->
+        <!-- 转录按钮（需求9 + 需求3：选择引擎）- 当录音未转录或转录失败时显示 -->
         <el-button
-          v-if="rec.status === 'pending'"
+          v-if="rec.status === 'pending' || rec.status === 'error'"
           size="small"
           type="primary"
           plain
           :loading="transcribeLoading"
           @click="addToTranscribeQueue"
-        >开始转录</el-button>
+        >{{ rec.status === 'error' ? '重新转录' : '开始转录' }}</el-button>
         <!-- 下载原始录音文件（需求2） -->
         <el-button
           size="small"
@@ -1222,6 +1222,7 @@ onBeforeUnmount(() => {
       style="margin-top: 24px"
     >
       <template #extra>
+        <el-button type="primary" @click="addToTranscribeQueue">重新转录</el-button>
         <el-button @click="load">刷新重试</el-button>
       </template>
     </el-result>

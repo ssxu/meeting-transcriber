@@ -10,6 +10,7 @@ from app.db import get_db, async_session
 from app.models import TranscriptionQueue, SystemSetting, Recording
 from app.schemas import TranscriptionQueueOut, TranscriptionScheduleOut, TranscriptionScheduleUpdate
 from app.routes.recordings import process_transcription
+from app.utils.timezone import get_app_tz
 
 logger = logging.getLogger("meeting-transcriber.transcription")
 
@@ -85,10 +86,13 @@ def _parse_time(time_str: str) -> dtime:
 
 
 def _is_in_schedule_window(start_str: str, end_str: str) -> bool:
-    """检查当前时间是否在允许的转录时间段内。使用 time 对象比较，避免字符串比较问题。"""
+    """检查当前时间是否在允许的转录时间段内。使用 time 对象比较，避免字符串比较问题。
+
+    按应用配置的时区（TZ）判断，不依赖容器系统时区。
+    """
     start_t = _parse_time(start_str)
     end_t = _parse_time(end_str)
-    now_t = datetime.now().time()
+    now_t = datetime.now(get_app_tz()).time()
     if start_t <= end_t:
         # 正常区间，如 09:00 - 18:00
         return start_t <= now_t <= end_t

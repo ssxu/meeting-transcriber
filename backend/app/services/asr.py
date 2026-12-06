@@ -78,10 +78,12 @@ async def transcribe_audio(
         file_size_mb = 0
     # 每 50MB 额外增加 10 分钟，上限 2 小时
     dynamic_timeout = max(base_timeout, min(file_size_mb / 50 * 600, 7200))
+    # 上传请求体耗时同样随文件大小增长，写超时必须与读超时同量级，
+    # 否则大文件会在发送阶段就 WriteTimeout，ASR 服务根本收不到完整请求
     timeout = httpx.Timeout(
         connect=30.0,
         read=dynamic_timeout,
-        write=300.0,
+        write=dynamic_timeout,
         pool=10.0,
     )
     if dynamic_timeout > base_timeout:
@@ -105,7 +107,10 @@ async def transcribe_audio(
     last_error: Exception | None = None
     for attempt in range(1, MAX_RETRIES + 2):
         try:
-            logger.info(f"开始转录(attempt {attempt}/{MAX_RETRIES + 1}): filename={filename}, asr_url={base_url}")
+            logger.info(
+                f"开始转录(attempt {attempt}/{MAX_RETRIES + 1}): filename={filename}, "
+                f"asr_url={base_url}, size={file_size_mb:.1f}MB, timeout={dynamic_timeout:.0f}s"
+            )
             async with httpx.AsyncClient(timeout=timeout) as client:
                 resp = await client.post(url, files=files, data=data, headers=headers)
                 resp.raise_for_status()
@@ -113,7 +118,9 @@ async def transcribe_audio(
             break
         except (httpx.RemoteProtocolError, httpx.ReadError, httpx.ConnectError, httpx.TimeoutException) as e:
             last_error = e
-            logger.warning(f"转录连接异常(attempt {attempt}): {e}")
+            logger.warning(
+                f"转录连接异常(attempt {attempt}/{MAX_RETRIES + 1}): {type(e).__name__}: {e}"
+            )
             if attempt <= MAX_RETRIES:
                 await asyncio.sleep(3 * attempt)
             else:

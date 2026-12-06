@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from app.db import init_db
-from app.routes import recordings, stats, share, voiceprints, hotwords, meeting_types, models, search
+from app.routes import recordings, stats, share, voiceprints, hotwords, meeting_types, models, search, devices, device_api
 from app.routes.transcription import router as transcription_router, schedule_router, start_queue_poller
 from app.routes.mcp import router as mcp_router
 from app.routes.prompt_config import router as prompt_config_router
@@ -28,7 +28,7 @@ logger = logging.getLogger("meeting-transcriber")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """应用生命周期：启动时创建存储目录和初始化数据库。"""
-    for subdir in ["recordings", "transcripts", "summaries"]:
+    for subdir in ["recordings", "transcripts", "summaries", "uploads"]:
         os.makedirs(os.path.join(settings.storage_path, subdir), exist_ok=True)
     logger.info(f"存储目录已就绪: {settings.storage_path}")
     await init_db()
@@ -111,6 +111,9 @@ app.include_router(schedule_router)
 app.include_router(mcp_router)
 app.include_router(prompt_config_router)
 app.include_router(asr_providers_router)
+app.include_router(devices.keys_router)
+app.include_router(devices.devices_router)
+app.include_router(device_api.router)
 
 # ===== 认证中间件（放在最后，确保所有路由已注册）=====
 @app.middleware("http")

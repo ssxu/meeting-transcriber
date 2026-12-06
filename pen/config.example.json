@@ -1,0 +1,8 @@
+{
+  "serverUrl": "http://192.168.1.10:8000",
+  "apiKey": "mtk_在这里填设备密钥",
+  "minDurationSec": 0,
+  "intervalSec": 60,
+  "heartbeatSec": 120,
+  "chunkBytes": 1048576
+}

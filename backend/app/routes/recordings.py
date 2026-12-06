@@ -1914,9 +1914,9 @@ async def process_transcription(rec_id: int, engine: str = "qwen_asr"):
             rec = await db.get(Recording, rec_id)
             if rec:
                 rec.status = "error"
-                rec.error_message = f"ASR 转录失败: {e}"
+                rec.error_message = f"ASR 转录失败: {type(e).__name__}: {e}"
                 await db.commit()
-            logger.error(f"转录失败: id={rec_id}, error={e}", exc_info=True)
+            logger.error(f"转录失败: id={rec_id}, error={type(e).__name__}: {e}", exc_info=True)
             return
 
     await run_summary(rec_id, await _get_default_model_config_safe())
@@ -1976,6 +1976,20 @@ async def run_summary(rec_id: int, model_config: ModelConfig | None = None, sub_
 
             await db.commit()
             logger.info(f"摘要生成完成: id={rec_id}, action_items={len(rec.action_items)}条")
+
+            # 设备上传的录音标题来自录音时间（如“11月10日17点的会议”），改用模型重新概括
+            if rec.source == "device" and not rec.title_generated:
+                basis = rec.summary_text or rec.transcript_text
+                if basis:
+                    try:
+                        new_title = await llm.generate_title(basis, model_config)
+                        if new_title:
+                            rec.title = new_title
+                            rec.title_generated = True
+                            await db.commit()
+                            logger.info(f"标题已由模型重写: id={rec_id}, title={new_title}")
+                    except Exception as title_err:
+                        logger.warning(f"标题生成失败（不影响摘要结果）: id={rec_id}, error={title_err}")
 
             # 基于总结一次调用同时生成关键词和标签
             if rec.summary_text:

@@ -80,6 +80,16 @@ class Settings(BaseSettings):
     # 防重复处理间隔（秒），相同指纹的文件在此间隔内不重复处理
     watch_dedup_interval: int = 300
 
+    # ===== 外部设备接入 =====
+    # 设备心跳周期（秒），下发给设备；超过两个周期未上报视为离线
+    device_heartbeat_sec: int = 120
+    # 设备扫描新录音的间隔（秒），下发给设备
+    device_interval_sec: int = 60
+    # 设备最小上传时长（秒），下发给设备
+    device_min_duration_sec: int = 0
+    # 建议设备使用的分片大小（字节）
+    device_chunk_bytes: int = 1048576
+
 
 # ===== 会议纪要默认提示词 =====
 # Map 阶段：单个文本块的结构化提取

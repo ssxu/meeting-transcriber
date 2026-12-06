@@ -13,3 +13,5 @@ zvec>=0.5.0
 watchdog>=3.0.0
 reportlab==4.2.2
 python-docx==1.1.2
+# 系统没有 tzdata 时（python:slim 镜像常见）zoneinfo 找不到时区，TZ 配置会失效
+tzdata

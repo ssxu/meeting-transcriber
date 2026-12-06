@@ -262,4 +262,20 @@ export default {
   createAsrProvider: (data) => api.post('/asr-providers', data).then((r) => r.data),
   updateAsrProvider: (id, data) => api.patch(`/asr-providers/${id}`, data).then((r) => r.data),
   deleteAsrProvider: (id) => api.delete(`/asr-providers/${id}`).then((r) => r.data),
+
+  // ===== 外部设备接入 =====
+  deviceKeys: () => api.get('/device-keys').then((r) => r.data),
+  createDeviceKey: (data) => api.post('/device-keys', data).then((r) => r.data),
+  updateDeviceKey: (id, data) => api.patch(`/device-keys/${id}`, data).then((r) => r.data),
+  regenerateDeviceKey: (id) => api.post(`/device-keys/${id}/regenerate`).then((r) => r.data),
+  deleteDeviceKey: (id) => api.delete(`/device-keys/${id}`).then((r) => r.data),
+  devices: () => api.get('/devices').then((r) => r.data),
+  updateDevice: (sn, data) => api.patch(`/devices/${encodeURIComponent(sn)}`, data).then((r) => r.data),
+  deleteDevice: (sn) => api.delete(`/devices/${encodeURIComponent(sn)}`).then((r) => r.data),
+  deviceRecordings: (sn, limit = 100) =>
+    api.get(`/devices/${encodeURIComponent(sn)}/recordings`, { params: { limit } }).then((r) => r.data),
+  deviceFiles: (sn, includeMissing = false) =>
+    api.get(`/devices/${encodeURIComponent(sn)}/files`, { params: { include_missing: includeMissing } }).then((r) => r.data),
+  requestDeviceFileDelete: (sn, clientKeys) =>
+    api.post(`/devices/${encodeURIComponent(sn)}/files/delete`, { client_keys: clientKeys }).then((r) => r.data),
 }

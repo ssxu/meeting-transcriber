@@ -223,7 +223,7 @@ async def _call_llm(mc: ModelConfig, system_prompt: str, user_content: str, temp
         try:
             return await _call_llm_inner(mc, system_prompt, user_content, temperature, json_mode)
         except httpx.TimeoutException as e:
-            logger.error(f"LLM 超时: model={mc.model}, timeout={settings.llm_timeout}s, content_len={len(user_content)}, error={e}")
+            logger.error(f"LLM 超时: model={mc.model}, timeout={settings.llm_timeout}s, content_len={len(user_content)}, error={type(e).__name__}: {e}")
             raise RuntimeError(f"LLM 请求超时 ({settings.llm_timeout}s)，内容长度 {len(user_content)} 字符") from e
         except httpx.HTTPStatusError as e:
             raw = e.response.text[:500] if e.response.text else "(empty)"
@@ -570,3 +570,35 @@ async def generate_mindmap(summary: str, model_config: ModelConfig | None = None
     content = await _call_llm(mc, MINDMAP_PROMPT, summary, temperature=0.3, json_mode=False)
     logger.info("思维导图完成")
     return content
+
+
+# ===== 标题 =====
+
+TITLE_PROMPT = """你是一个标题生成助手。请根据以下内容生成一个简洁的标题。
+
+要求：
+- 使用中文
+- 不超过 20 个字
+- 概括内容的核心主题，不要用日期或时间做标题
+- 只输出标题本身，不要引号、书名号、标点结尾或任何解释
+
+===== 内容 =====
+"""
+
+# 标题只需概括主题，过长的内容截断即可
+TITLE_MAX_INPUT_CHARS = 4000
+
+
+async def generate_title(content: str, model_config: ModelConfig | None = None) -> str:
+    """基于纪要或逐字稿生成标题，返回空字符串表示生成失败。"""
+    text = (content or "").strip()
+    if not text:
+        return ""
+    mc = model_config or get_default_model_config()
+    raw = await _call_llm(mc, TITLE_PROMPT, text[:TITLE_MAX_INPUT_CHARS], temperature=0.3)
+    title = raw.strip().splitlines()[0].strip() if raw.strip() else ""
+    title = title.strip('"\'“”‘’《》【】').strip().rstrip("。.")
+    if len(title) > 60:
+        title = title[:60]
+    logger.info(f"标题生成完成: {title}")
+    return title
