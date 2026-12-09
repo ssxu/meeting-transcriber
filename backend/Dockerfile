@@ -10,5 +10,5 @@ COPY alembic.ini ./alembic.ini
 # .env 文件可选：通过 docker-compose environment 或运行时挂载
 # 如需在构建时包含 .env，请确保文件存在
 EXPOSE 8000
-# 应用启动时 init_db() 会自动执行 alembic upgrade head
+# 迁移需手动执行：docker compose exec backend python -m alembic upgrade head
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     jwt_secret: str = "meeting-transcriber-jwt-secret-2024"
     # Token 有效期（小时）
     jwt_expire_hours: int = 72
+    # 登录失败达到该次数后，后续登录必须输入图片验证码
+    auth_max_failures: int = 3
+    # 图片验证码有效期（秒）
+    auth_captcha_ttl: int = 120
 
     # ===== 时区 =====
     # 影响日志时间、文件目录日期、导出文档中的时间显示

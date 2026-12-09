@@ -24,6 +24,8 @@ api.interceptors.response.use(
     let msg = '网络请求失败'
     if (error.response) {
       msg = error.response.data?.detail || `服务器错误 (${error.response.status})`
+      // 登录失败次数过多 → 需要输入验证码
+      error._captchaRequired = !!error.response.data?.captcha_required
       // 401 未认证 → 清除 token 并跳转登录页
       if (error.response.status === 401) {
         localStorage.removeItem('mt_token')
@@ -43,7 +45,9 @@ api.interceptors.response.use(
 
 export default {
   // ===== 认证 =====
-  login: (password) => api.post('/auth/login', { password }).then((r) => r.data),
+  login: (password, captchaId = null, captchaCode = null) =>
+    api.post('/auth/login', { password, captcha_id: captchaId, captcha_code: captchaCode }).then((r) => r.data),
+  captcha: () => api.get('/auth/captcha').then((r) => r.data),
   // ===== 录音相关 =====
   list: (params = {}) => {
     const { page = 1, page_size = 12, q = '', tag = '' } = params

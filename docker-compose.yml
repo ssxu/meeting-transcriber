@@ -37,6 +37,10 @@ services:
       - AUTH_PASSWORD=password
       - JWT_SECRET=meeting-transcriber-jwt-secret-2024
       - JWT_EXPIRE_HOURS=72
+      # 登录失败达到该次数后，后续登录必须输入图片验证码
+      - AUTH_MAX_FAILURES=3
+      # 图片验证码有效期（秒）
+      - AUTH_CAPTCHA_TTL=120
       # ===== MCP Server =====
       - MCP_TOKEN=
       - MCP_MAX_RESULTS=20

@@ -3,6 +3,8 @@
 自托管会议录音转录 + 大模型纪要平台。后端 Python/FastAPI，前端 Vue3/Naive UI，
 调用 **Qwen3-ASR** 做语音识别，再调用 LLM 生成结构化纪要。
 
+> 开发进度与开发指南（数据库迁移等）见 [ROADMAP.md](ROADMAP.md)。
+
 ## 功能
 
 ### 核心功能
@@ -160,6 +162,9 @@ npm run dev   # http://localhost:5173，已代理 /api -> :8000
 | PATCH| /api/voiceprints/{id} | 更新说话人信息 |
 | DELETE | /api/voiceprints/{id} | 删除说话人 |
 | GET  | /api/health | 健康检查 |
+| **认证** | | |
+| POST | /api/auth/login | 密码登录（连续输错 3 次后需附验证码） |
+| GET  | /api/auth/captcha | 获取图片验证码 |
 
 ## 目录结构
 
